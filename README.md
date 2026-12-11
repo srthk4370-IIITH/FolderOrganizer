@@ -68,20 +68,18 @@ uv sync
 
 ### 1. Run the Organizer (Preview -> Dummy Test -> Real Downloads)
 
-Because `src/` imports `slm/` from the project root, set `PYTHONPATH=.` when running from the repository root:
+Run as a module from the repository root (no `PYTHONPATH` setup needed):
 
 ```powershell
-$env:PYTHONPATH = '.'
-
 # Always test on a dummy folder first!
-uv run src/read.py --dir path\to\dummy_folder          # 1. Preview (moves nothing)
-uv run src/read.py --dir path\to\dummy_folder --apply  # 2. Move files + write undo log
-uv run src/read.py --dir path\to\dummy_folder --undo   # 3. Restore original layout
+uv run -m src.read --dir path\to\dummy_folder          # 1. Preview (moves nothing)
+uv run -m src.read --dir path\to\dummy_folder --apply  # 2. Move files + write undo log
+uv run -m src.read --dir path\to\dummy_folder --undo   # 3. Restore original layout
 
 # When ready for your real Downloads folder:
-uv run src/read.py                                     # Preview ~/Downloads
-uv run src/read.py --apply                             # Apply moves to ~/Downloads
-uv run src/read.py --undo                              # Undo last --apply if needed
+uv run -m src.read                                     # Preview ~/Downloads
+uv run -m src.read --apply                             # Apply moves to ~/Downloads
+uv run -m src.read --undo                              # Undo last --apply if needed
 ```
 
 ### 2. Regenerate Data & Retrain the Models (Optional)
@@ -89,7 +87,6 @@ uv run src/read.py --undo                              # Undo last --apply if ne
 If you want to regenerate `data/train.csv` and `data/val.csv` and retrain the checkpoints in `data/checkpoints/`:
 
 ```powershell
-$env:PYTHONPATH = '.'
 uv run scripts/make_data.py --seed 42
 uv run -m slm.train
 ```
@@ -119,7 +116,6 @@ uv run -m slm.train
 - **Always preview first**: Never run `--apply` without reading the preview plan and backing up `Downloads` first.
 - **Hidden & partial files are skipped**: Files starting with `.`, `desktop.ini`, `thumbs.db`, `.crdownload`, `.part`, `.tmp`, and `.organizer_log.json` are ignored.
 - **No overwrites**: If a destination file with the same name already exists, `move.py` renames the incoming file to `stem (1).ext`, `stem (2).ext`, etc.
-- **Pitfall — `PYTHONPATH` required**: Running `uv run src/read.py` without `$env:PYTHONPATH='.'` will raise `ModuleNotFoundError: No module named 'slm'` because Python puts `src/` on `sys.path` instead of the repo root.
 - **Pitfall — Top-level files only**: `src/read.py` currently scans only top-level files in `--dir` (`folder.iterdir()`). Existing subfolders are left untouched, and duplicates already inside subfolders are not compared against top-level files.
 - **Pitfall — Arbitrary duplicate keeper order**: `src/files.py` groups identical SHA-256 hashes in a `set`, so the file kept vs. moved to `Duplicates/` depends on set order rather than sorting by cleanest name or oldest timestamp.
 - **Pitfall — Single-run undo log**: `.organizer_log.json` is overwritten on each `--apply`, so `--undo` only reverses the most recent `--apply` run.

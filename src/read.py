@@ -4,9 +4,7 @@ import shutil
 from collections import defaultdict
 from pathlib import Path
 
-import classify
-import files
-import move
+from src import classify, files, move
 
 LOG_NAME = ".organizer_log.json"
 SKIP_EXACT = {"desktop.ini", "thumbs.db", LOG_NAME}
@@ -69,7 +67,7 @@ def main() -> None:
 
     print(f"Planned moves ({len(plan)} file(s)):")
     for src, name, dest_dir in plan:
-        print(f"  {name}  ->  {dest_dir.relative_to(folder)}/{name}")
+        print(f"  {name}  ->  {(dest_dir / name).relative_to(folder)}")
 
     if not args.apply:
         print("\nPreview only. Re-run with --apply to move files.")

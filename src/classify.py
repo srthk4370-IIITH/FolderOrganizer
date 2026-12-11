@@ -6,7 +6,7 @@ import torch.nn as nn
 from slm.nn import LargeFileNet
 from slm.train import NGRAM_DIM, encode_filename, vectorize_tfidf
 
-import util
+from src import util
 
 # Load ensemble once at import time
 _CKPT_PATH = Path(__file__).resolve().parent.parent / "data" / "checkpoints" / "ensemble.pt"
