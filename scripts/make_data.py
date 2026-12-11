@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 LABELS = [
-    "Papers/",
+    "Acads/",
     "Books/",
     "Notes/",
     "Reports/",
@@ -31,20 +31,20 @@ LABELS = [
 ]
 
 TARGET_COUNTS = {
-    "Papers/": 450,
-    "Books/": 450,
-    "Notes/": 450,
-    "Reports/": 450,
-    "Invoices/": 450,
-    "Resumes/": 450,
-    "Certificates/": 450,
-    "Datasets/": 450,
-    "Code/": 150,
-    "Installers/": 150,
-    "Movies/": 450,
-    "Songs/": 450,
-    "Screenshots/": 450,
-    "Misc/": 900,
+    "Acads/": 1500,
+    "Books/": 1000,
+    "Notes/": 1000,
+    "Reports/": 1000,
+    "Invoices/": 1000,
+    "Resumes/": 1000,
+    "Certificates/": 1000,
+    "Datasets/": 1000,
+    "Code/": 500,
+    "Installers/": 500,
+    "Movies/": 1000,
+    "Songs/": 1000,
+    "Screenshots/": 1000,
+    "Misc/": 2000,
 }
 
 # --- Shared vocabularies ---
@@ -331,7 +331,7 @@ def _format_name(
     stem: str,
     ext: str,
     rng: random.Random,
-    messy_prob: float = 0.36,
+    messy_prob: float = 0.30,
     allow_dl_tag: bool = True,
 ) -> tuple[str, bool]:
     stem = _apply_casing(stem, rng)
@@ -343,51 +343,72 @@ def _format_name(
     return f"{stem}.{ext_out}", is_messy
 
 
-def _gen_papers(rng: random.Random) -> list[tuple[str, float, str, bool]]:
+def _gen_acads(rng: random.Random) -> list[tuple[str, float, str, bool]]:
+    """Generate all academic-related filenames: papers, lectures, exams, theses, assignments."""
     rows = []
-    exts = ["pdf", "pdf", "pdf", "pdf", "ps", "tex", "djvu"]
-    for _ in range(900):
-        style = rng.randint(0, 7)
+    exts = ["pdf", "pdf", "pdf", "pdf", "pptx", "docx", "tex", "djvu", "md"]
+    for _ in range(3600):
+        style = rng.randint(0, 11)
         topic = rng.choice(RESEARCH_TOPICS)
+        stopic = rng.choice(STUDY_TOPICS)
+        course = rng.choice(COURSES)
         last = rng.choice(LAST_NAMES)
         venue = rng.choice(VENUES)
         yr = rng.choice(YEARS)
         ext = rng.choice(exts)
         if style == 0:
             stem = f"{yr[2:]}{rng.randint(1,12):02d}.{rng.randint(1000,99999):05d}v{rng.randint(1,4)}_{topic}"
-            grp, base_conf = "papers_arxiv_id", 0.94
+            ext = "pdf"
+            grp, base_conf = "acads_arxiv_id", 0.96
         elif style == 1:
             stem = f"{last}_et_al_{yr}_{topic}_{venue}"
-            grp, base_conf = "papers_author_venue", 0.95
+            ext = "pdf"
+            grp, base_conf = "acads_author_venue", 0.96
         elif style == 2:
             stem = f"{venue}_{yr}_{topic}_Camera_Ready"
-            grp, base_conf = "papers_cameraready", 0.93
+            ext = "pdf"
+            grp, base_conf = "acads_cameraready", 0.95
         elif style == 3:
             stem = f"Survey_on_{topic}_in_Modern_Systems"
-            grp, base_conf = "papers_survey", 0.90
+            grp, base_conf = "acads_survey", 0.92
         elif style == 4:
-            stem = f"{topic}_Preprint_{last}_{yr}"
-            grp, base_conf = "papers_preprint", 0.91
+            stem = f"{course}_Lecture_{rng.randint(1, 28):02d}_{stopic}"
+            grp, base_conf = "acads_lecture", 0.95
         elif style == 5:
-            stem = f"IEEE_Trans_{topic}_{last}_{yr}"
-            grp, base_conf = "papers_ieee_trans", 0.94
+            stem = f"{course}_Assignment_{rng.randint(1, 8)}_{rng.choice(['Questions', 'Solutions', 'Rubric'])}"
+            grp, base_conf = "acads_assignment", 0.94
         elif style == 6:
-            # Multilingual / non-English paper
-            prefix = rng.choice(["Etude_sur", "Estudio_sobre", "Untersuchung_zu"])
-            stem = f"{prefix}_{topic}_{yr}_{last}"
-            grp, base_conf = "papers_multilingual", 0.85
+            stem = f"{course}_{rng.choice(['Midsem', 'Endsem', 'Quiz1', 'Quiz2', 'Midterm'])}_{yr}_{rng.choice(['Paper', 'Key', 'Solutions'])}"
+            grp, base_conf = "acads_exam", 0.95
+        elif style == 7:
+            stem = f"{rng.choice(['PhD_Thesis', 'Masters_Dissertation', 'Course_Project', 'Term_Paper'])}_{last}_{yr}_{topic}"
+            grp, base_conf = "acads_thesis", 0.94
+        elif style == 8:
+            stem = f"{course}_Lab_{rng.randint(1, 12)}_Manual_{stopic}"
+            grp, base_conf = "acads_lab_manual", 0.93
+        elif style == 9:
+            stem = f"{course}_Syllabus_and_Course_Schedule_{yr}"
+            grp, base_conf = "acads_syllabus", 0.94
+        elif style == 10:
+            stem = rng.choice([
+                f"{course}_lec{rng.randint(1, 24):02d}",
+                f"{course}_hw{rng.randint(1, 8)}_sol",
+                f"{course}_tut{rng.randint(1, 12)}_qns",
+                f"problem_set_{rng.randint(1, 10)}_{stopic.lower()}",
+                f"seminar_slides_{topic.lower()}_{yr}",
+            ])
+            grp, base_conf = "acads_terse", 0.90
         else:
-            # Hard case: cross-ext or paper mentioning dataset/report
             if rng.random() < 0.5:
+                prefix = rng.choice(["Etude_sur", "Tesis_de", "Vorlesung_zu"])
+                stem = f"{prefix}_{topic}_{yr}_{last}"
+                grp, base_conf = "acads_multilingual", 0.87
+            else:
                 stem = f"Dataset_Bias_Analysis_{venue}_{yr}_{last}"
                 ext = "pdf"
-                grp, base_conf = "papers_hard_dataset_word", 0.78
-            else:
-                stem = f"Technical_Paper_{topic}_{yr}"
-                ext = rng.choice(["tex", "ps", "djvu"])
-                grp, base_conf = "papers_alt_ext", 0.87
+                grp, base_conf = "acads_hard_dataset_word", 0.80
         fn, messy = _format_name(stem, ext, rng)
-        conf = max(0.55, min(0.99, base_conf - (0.08 if messy else 0.0) + rng.uniform(-0.03, 0.03)))
+        conf = max(0.55, min(0.99, base_conf - (0.07 if messy else 0.0) + rng.uniform(-0.02, 0.02)))
         rows.append((fn, conf, grp, conf < 0.60))
     return rows
 
@@ -395,7 +416,7 @@ def _gen_papers(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_books(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["pdf", "epub", "epub", "mobi", "azw3", "djvu", "cbz"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 6)
         title = rng.choice(BOOK_TITLES)
         author = f"{rng.choice(FIRST_NAMES)}_{rng.choice(LAST_NAMES)}"
@@ -425,10 +446,22 @@ def _gen_books(rng: random.Random) -> list[tuple[str, float, str, bool]]:
             prefix = rng.choice(["Manuel_de", "Libro_de", "Handbuch_der"])
             stem = f"{prefix}_{rng.choice(STUDY_TOPICS)}_{yr}"
             grp, base_conf = "books_multilingual", 0.84
-        else:
+        elif style == 6:
             # Comic / illustrated book or chapter excerpt
             stem = f"{title}_Chapter_{rng.randint(1, 14)}_Workbook"
             grp, base_conf = "books_chapter_workbook", 0.82
+        elif style == 7:
+            # Short clean book title without "Handbook"/"Edition" keywords
+            short_book = rng.choice([
+                "Deep_Work", "Atomic_Habits", "Clean_Code", "Thinking_Fast_and_Slow",
+                "Zero_to_One", "Algorithms_Unlocked", "The_Phoenix_Project",
+                "Designing_Interfaces", "Structure_and_Interpretation", "Linear_Algebra",
+                "Quantum_Mechanics", "Statistical_Inference", "System_Design_Interview",
+            ])
+            stem = f"{short_book}_{rng.choice([rng.choice(LAST_NAMES), ''])}"
+            stem = stem.rstrip("_")
+            ext = rng.choice(["pdf", "epub", "mobi"])
+            grp, base_conf = "books_short_title", 0.86
         fn, messy = _format_name(stem, ext, rng)
         conf = max(0.55, min(0.99, base_conf - (0.07 if messy else 0.0) + rng.uniform(-0.03, 0.03)))
         rows.append((fn, conf, grp, conf < 0.60))
@@ -436,35 +469,43 @@ def _gen_books(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 
 
 def _gen_notes(rng: random.Random) -> list[tuple[str, float, str, bool]]:
+    """Generate general/personal/work notes distinct from formal Acads/ coursework."""
     rows = []
-    exts = ["pdf", "md", "txt", "docx", "pptx", "html"]
-    for _ in range(900):
+    exts = ["pdf", "md", "txt", "docx", "html"]
+    note_topics = [
+        "Architecture_Ideas", "Sprint_Planning", "Book_Highlights", "System_Design",
+        "API_Endpoints", "Onboarding_Guide", "Travel_Checklist", "Reading_Summary",
+        "Design_Review", "Weekly_Sync", "Interview_Prep", "Cheat_Sheet",
+        "Linux_Commands", "Git_Workflow", "Docker_Tips", "SQL_Queries",
+        "Product_Brainstorm", "Conference_Takeaways", "Project_Scratchpad", "Habit_Tracker",
+    ]
+    for _ in range(2500):
         style = rng.randint(0, 6)
-        course = rng.choice(COURSES)
-        topic = rng.choice(STUDY_TOPICS)
+        topic = rng.choice(note_topics)
+        dt = _make_date(rng)
         ext = rng.choice(exts)
         if style == 0:
-            stem = f"{course}_Lecture_{rng.randint(1, 28):02d}_{topic}"
-            grp, base_conf = "notes_lecture", 0.94
+            stem = f"Meeting_Notes_{rng.choice(COMPANIES)}_{dt}"
+            grp, base_conf = "notes_meeting", 0.94
         elif style == 1:
-            stem = f"{course}_Assignment_{rng.randint(1, 6)}_Solutions"
-            grp, base_conf = "notes_assignment", 0.91
+            stem = f"{topic}_Cheatsheet_QuickRef"
+            grp, base_conf = "notes_cheatsheet", 0.93
         elif style == 2:
-            stem = f"{topic}_Cheatsheet_Summary"
-            grp, base_conf = "notes_cheatsheet", 0.92
+            stem = f"Reading_Notes_{topic}_{rng.choice(YEARS)}"
+            grp, base_conf = "notes_reading", 0.92
         elif style == 3:
-            stem = f"{course}_Midterm_{rng.choice(['2023', '2024', '2025'])}_Practice_Problems"
-            grp, base_conf = "notes_exam_prep", 0.93
+            stem = f"Revision_Notes_{topic}_v{rng.randint(1, 5)}"
+            grp, base_conf = "notes_revision", 0.91
         elif style == 4:
-            stem = f"Study_Notes_{topic}_Week_{rng.randint(1, 14)}"
-            grp, base_conf = "notes_weekly", 0.90
+            stem = f"Personal_Journal_{dt}_{topic}"
+            grp, base_conf = "notes_journal", 0.90
         elif style == 5:
-            stem = f"{course}_Syllabus_and_Lab_Manual_{rng.choice(YEARS)}"
-            grp, base_conf = "notes_syllabus", 0.89
+            stem = f"{topic}_Checklist_and_Ideas"
+            grp, base_conf = "notes_checklist", 0.89
         else:
-            prefix = rng.choice(["Apuntes", "Notas_de_clase", "Vorlesung"])
-            stem = f"{prefix}_{course}_{topic}"
-            grp, base_conf = "notes_multilingual", 0.84
+            prefix = rng.choice(["Apuntes", "Notizen", "Bloc_de_notas"])
+            stem = f"{prefix}_{topic}_{dt}"
+            grp, base_conf = "notes_multilingual", 0.86
         fn, messy = _format_name(stem, ext, rng)
         conf = max(0.55, min(0.99, base_conf - (0.08 if messy else 0.0) + rng.uniform(-0.03, 0.03)))
         rows.append((fn, conf, grp, conf < 0.60))
@@ -474,7 +515,7 @@ def _gen_notes(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_reports(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["pdf", "docx", "pptx", "xlsx", "md", "html"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 6)
         comp = rng.choice(COMPANIES)
         subj = rng.choice(REPORT_SUBJECTS)
@@ -499,9 +540,21 @@ def _gen_reports(rng: random.Random) -> list[tuple[str, float, str, bool]]:
             prefix = rng.choice(["Informe", "Rapport", "Bericht"])
             stem = f"{prefix}_{subj}_{dt}"
             grp, base_conf = "reports_multilingual", 0.85
-        else:
+        elif style == 6:
             stem = f"Project_Phase_{rng.randint(1, 4)}_Evaluation_{comp}"
             grp, base_conf = "reports_phase_eval", 0.86
+        else:
+            # Short / terse project & PRD reports
+            stem = rng.choice([
+                f"phase{rng.randint(1, 4)}_final_summary",
+                f"sprint{rng.randint(1, 12)}_retrospective",
+                f"{comp.lower()}_prd_v{rng.randint(1, 4)}",
+                f"q{rng.randint(1, 4)}_{rng.choice(YEARS)}_audit",
+                f"release_notes_v{rng.randint(1, 9)}_{rng.randint(0, 9)}",
+                f"project_summary_{rng.choice(YEARS)}",
+            ])
+            ext = rng.choice(["pdf", "md", "txt", "docx"])
+            grp, base_conf = "reports_terse", 0.85
         fn, messy = _format_name(stem, ext, rng)
         conf = max(0.55, min(0.99, base_conf - (0.08 if messy else 0.0) + rng.uniform(-0.03, 0.03)))
         rows.append((fn, conf, grp, conf < 0.60))
@@ -511,7 +564,7 @@ def _gen_reports(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_invoices(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["pdf", "pdf", "pdf", "png", "jpg", "xlsx", "csv", "html"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 6)
         comp = rng.choice(COMPANIES)
         item = rng.choice(INVOICE_ITEMS)
@@ -550,7 +603,7 @@ def _gen_invoices(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_resumes(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["pdf", "pdf", "docx", "doc", "txt", "md"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         name = f"{rng.choice(FIRST_NAMES)}_{rng.choice(LAST_NAMES)}"
         role = rng.choice(ROLES)
@@ -585,7 +638,7 @@ def _gen_resumes(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_certificates(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["pdf", "pdf", "png", "jpg", "jpeg", "webp"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         name = f"{rng.choice(FIRST_NAMES)}_{rng.choice(LAST_NAMES)}"
         ctype = rng.choice(CERT_TYPES)
@@ -621,7 +674,7 @@ def _gen_certificates(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_datasets(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["csv", "csv", "json", "parquet", "xlsx", "tsv", "jsonl", "zip", "sqlite"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         dom = rng.choice(DATASET_DOMAINS)
         split = rng.choice(["train", "test", "val", "raw", "cleaned", "full", "sample"])
@@ -643,6 +696,14 @@ def _gen_datasets(rng: random.Random) -> list[tuple[str, float, str, bool]]:
             stem = f"benchmark_{dom}_metrics_table"
             ext = rng.choice(["csv", "parquet", "jsonl"])
             grp, base_conf = "datasets_benchmark", 0.89
+        elif style == 5:
+            # Tabular/JSON/TXT data files without the word "dataset"
+            entity = rng.choice(["player", "team", "match", "user", "order", "sensor", "city", "flight", "store", "stock"])
+            metric = rng.choice(["stats", "rankings", "scores", "logs", "events", "prices", "metrics", "balances", "trips"])
+            sub = rng.choice(["daily", "monthly", "global", "regional", "mens", "womens", "all", "2024", "2025"])
+            stem = f"{entity}_{metric}_{sub}"
+            ext = rng.choice(["csv", "json", "jsonl", "tsv", "txt", "parquet"])
+            grp, base_conf = "datasets_tabular_plain", 0.87
         else:
             stem = f"{dom}_archive_data"
             ext = "zip"
@@ -656,7 +717,7 @@ def _gen_datasets(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_code(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["py", "js", "ts", "tsx", "jsx", "cpp", "c", "h", "rs", "go", "java", "sql", "sh", "css", "html", "yaml"]
-    for _ in range(350):
+    for _ in range(1500):
         style = rng.randint(0, 4)
         mod = rng.choice(CODE_MODULES)
         ext = rng.choice(exts)
@@ -678,6 +739,16 @@ def _gen_code(rng: random.Random) -> list[tuple[str, float, str, bool]]:
             ])
             stem = f"{hard_mod}_{rng.choice(['util', 'helper', 'cli', 'core'])}"
             grp, base_conf = "code_hard_domain_words", 0.92
+        elif style == 4:
+            # Short / single-word frontend & backend source files (e.g. Search.jsx, api.js, schema.sql)
+            short_code = rng.choice([
+                "App", "Main", "Index", "Search", "Profile", "Settings", "Manage",
+                "Audit", "Dashboard", "Router", "Server", "Client", "Schema",
+                "Populate", "Migrate", "Styles", "Utils", "Config", "Worker",
+            ])
+            ext = rng.choice(["jsx", "tsx", "js", "ts", "py", "css", "html", "sql", "c", "go", "rs"])
+            stem = short_code if ext in {"jsx", "tsx"} else short_code.lower()
+            grp, base_conf = "code_short_component", 0.96
         else:
             stem = f"script_{rng.choice(['deploy', 'backup', 'migrate', 'lint', 'build'])}_{rng.randint(1, 99)}"
             ext = rng.choice(["sh", "py", "ps1", "yaml"])
@@ -692,7 +763,7 @@ def _gen_installers(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["exe", "msi", "dmg", "pkg", "deb", "rpm", "apk", "AppImage", "msix"]
     archs = ["x64", "arm64", "win64", "x86_64", "amd64", "universal", "win10-win11"]
-    for _ in range(350):
+    for _ in range(1500):
         style = rng.randint(0, 3)
         app = rng.choice(INSTALLER_APPS)
         ver = f"{rng.randint(1, 24)}.{rng.randint(0, 19)}.{rng.randint(0, 9)}"
@@ -707,6 +778,11 @@ def _gen_installers(rng: random.Random) -> list[tuple[str, float, str, bool]]:
         elif style == 2:
             stem = f"install_{app}_{arch}_{ver}"
             grp, base_conf = "inst_prefix", 0.97
+        elif style == 3:
+            # Driver / SDK / WHQL / numeric-prefixed installers
+            stem = f"{rng.randint(400, 699)}.{rng.randint(10, 99)}-driver-{arch}-international-whql"
+            ext = rng.choice(["exe", "msi"])
+            grp, base_conf = "inst_driver", 0.97
         else:
             stem = f"{app}-{ver}-release-{arch}"
             grp, base_conf = "inst_release", 0.95
@@ -719,7 +795,7 @@ def _gen_installers(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_movies(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["mp4", "mkv", "avi", "mov", "webm", "srt"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         title = f"{rng.choice(MOVIE_WORDS_A)}_{rng.choice(MOVIE_WORDS_B)}"
         yr = rng.choice(YEARS)
@@ -761,7 +837,7 @@ def _gen_movies(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_songs(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["mp3", "flac", "wav", "m4a", "aac", "ogg", "opus"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         artist = rng.choice(ARTISTS)
         song = rng.choice(SONG_TITLES)
@@ -799,7 +875,7 @@ def _gen_songs(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_screenshots(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     rows = []
     exts = ["png", "png", "png", "jpg", "jpeg", "webp", "bmp"]
-    for _ in range(900):
+    for _ in range(2500):
         style = rng.randint(0, 5)
         app = rng.choice(SCREENSHOT_APPS)
         y = rng.choice(YEARS)
@@ -837,7 +913,7 @@ def _gen_screenshots(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 def _gen_misc(rng: random.Random) -> list[tuple[str, float, str, bool]]:
     """Generate ambiguous / unclassifiable / bad examples with true low confidence."""
     rows = []
-    for _ in range(1800):
+    for _ in range(4500):
         style = rng.randint(0, 9)
         if style == 0:
             # Camera / phone photos
@@ -923,7 +999,7 @@ def _gen_misc(rng: random.Random) -> list[tuple[str, float, str, bool]]:
 
 
 GENERATORS = {
-    "Papers/": _gen_papers,
+    "Acads/": _gen_acads,
     "Books/": _gen_books,
     "Notes/": _gen_notes,
     "Reports/": _gen_reports,
