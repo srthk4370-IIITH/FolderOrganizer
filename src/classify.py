@@ -5,6 +5,8 @@ import torch.nn as nn
 from slm.nn import LargeFileNet
 from slm.train import NGRAM_DIM, encode_filename, vectorize_tfidf
 
+import util
+
 # Load ensemble once at import time
 _CKPT_PATH = Path(__file__).resolve().parent.parent / "data" / "checkpoints" / "ensemble.pt"
 _CKPT = torch.load(_CKPT_PATH, map_location="cpu", weights_only=True)
@@ -23,7 +25,7 @@ _LOGREG.eval()
 
 
 @torch.no_grad()
-def classify_with_model(name: str, threshold: float = 0.35) -> str:
+def classify_with_model(name: str, threshold: float = 0.35) -> tuple:
     ids = torch.tensor([encode_filename(name)], dtype=torch.long)
     tfidf = vectorize_tfidf([name], _IDF)
 
@@ -32,14 +34,13 @@ def classify_with_model(name: str, threshold: float = 0.35) -> str:
     probs = _W_CNN * p_cnn + (1.0 - _W_CNN) * p_lr
 
     conf, idx = probs.max(dim=0)
-    if conf.item() < threshold:
-        return "Misc/"
-    return _LABELS[idx.item()]
+    score = round(conf.item(), 4)
+    return (_LABELS[idx.item()], score)
 
 def classify(name: str) -> str:
-    i = name.find('.')
+    i = name.rfind('.')
     filename = name[:i]
-    extension = name[:i]
+    extension = name[i + 1 :].lower() if i != -1 else ""
 
     known_extension_installers = {
     "exe", "msi", "msix", "appx",
@@ -89,4 +90,5 @@ def classify(name: str) -> str:
 
     if extension in known_code_extensions:
         return "Code"
-
+    
+    (x, y) = classify_with_model(util.clean_name(name))
